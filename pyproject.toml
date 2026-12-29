@@ -11,16 +11,21 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "av>=19.0.2",
+    "huggingface-hub",
     "kokoro>=0.9.4",
     "mlx-qwen3-asr>=0.4.0",
     "numpy>=2.5.5",
     "ollama>=0.6.2",
+    "onnxruntime",
     "opencv-python>=5.1.0.95",
     "pygame>=2.6.1",
+    "pywebrtc-audio==0.2.0",
     "reachy-mini[mujoco]>=1.14.0",
     "rerun-sdk>=0.43.2",
     "scipy>=1.18.1",
     "torchaudio>=2.11.0",
+    "transformers",
+    "websockets",
 ]
 
 [project.scripts]

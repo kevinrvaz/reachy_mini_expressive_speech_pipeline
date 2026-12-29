@@ -6,7 +6,9 @@ import logging
 import math
 import time
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from queue import Empty, Full, Queue
 from threading import Event
 
 import numpy as np
@@ -105,6 +107,93 @@ def audio_blueprint(entity_path="audio/microphone", *, volume=0.5, timeline="tim
     )
 
 
+def _buffer_network_jitter(media):
+    # SDK 1.14 configures 10 ms for the shared GStreamer audio/video receiver.
+    # Other media backends may not expose a WebRTC element.
+    audio = getattr(media, "audio", None)
+    receiver = getattr(audio, "_webrtcbin", None)
+    if receiver is None:
+        return
+    try:
+        current = receiver.get_property("latency")
+        if current < 150:
+            receiver.set_property("latency", 150)
+            LOGGER.info("Increased WebRTC jitter buffer from %d to 150 ms", current)
+    except Exception:
+        LOGGER.exception("Could not adjust WebRTC jitter buffer")
+
+
+def _configure_decoder(media):
+    audio = getattr(media, "audio", None)
+    if getattr(audio, "_webrtcbin", None) is None:
+        return
+    # Pull decoded PCM as soon as it arrives. The app already timestamps it.
+    # Let Opus use redundant data when available and conceal short losses.
+    try:
+        sink = getattr(audio, "_appsink_audio", None)
+        if sink is not None:
+            sink.set_property("sync", False)
+        pipeline = getattr(audio, "_pipeline_record", None)
+        if pipeline is not None:
+            for element in audio._iterate_gst(pipeline.iterate_recurse()):
+                factory = element.get_factory()
+                if factory and factory.get_name() == "opusdec":
+                    element.set_property("plc", True)
+                    element.set_property("use-inband-fec", True)
+    except Exception:
+        LOGGER.exception("Could not tune WebRTC audio decoding")
+
+
+def _microphone_blocks(media, stop, on_stall=None):
+    """Timestamp at the SDK boundary, independently of VAD and Rerun work."""
+    blocks = Queue(maxsize=32)
+    done = Event()
+
+    def read():
+        last_notice = time.monotonic()
+        try:
+            while not done.is_set() and not stop.is_set():
+                block = media.get_audio_sample()
+                now = time.monotonic()
+                if block is None or len(block) == 0:
+                    if now - last_notice >= 5:
+                        LOGGER.warning("No microphone samples received; check the media connection.")
+                        last_notice = now
+                    done.wait(0.005)
+                    continue
+                last_notice = now
+                item = (time.time(), now, np.array(block, copy=True))
+                while not done.is_set():
+                    try:
+                        blocks.put(item, timeout=0.05)
+                        break
+                    except Full:
+                        continue
+        finally:
+            done.set()
+
+    with ThreadPoolExecutor(1, thread_name_prefix="microphone-reader") as pool:
+        reader = pool.submit(read)
+        last_block = None
+        try:
+            while not done.is_set() or not blocks.empty():
+                try:
+                    block = blocks.get(timeout=0.05)
+                except Empty:
+                    # A stalled input delivers no PCM for the VAD silence timer.
+                    # Notify the consumer once per outage, on its own thread.
+                    if (on_stall and last_block is not None
+                            and time.monotonic() - last_block >= 1.5):
+                        on_stall()
+                        last_block = None
+                    continue
+                last_block = block[1]
+                yield block
+            reader.result()
+        finally:
+            done.set()
+
+
 def stream_audio(
     mini,
     recording,
@@ -114,7 +203,9 @@ def stream_audio(
     entity_path="audio/microphone",
     timeline="time",
     manage_recording=True,
+    microphone=None,
     on_samples=None,
+    on_stall=None,
 ):
     """Read sequential PCM blocks, preserving every sample and partial segments.
 
@@ -126,7 +217,9 @@ def stream_audio(
     if not math.isfinite(segment_seconds) or not 0.02 <= segment_seconds <= 5:
         raise ValueError("segment_seconds must be between 0.02 and 5")
     stop = stop if stop is not None else Event()
-    media = mini.media
+    media = mini.media if microphone is None else microphone
+    if microphone is not None:
+        manage_recording = False  # The caller owns the local input pipeline.
     rate = media.get_input_audio_samplerate()
     channels = media.get_input_channels()
     if rate <= 0 or channels <= 0:
@@ -136,50 +229,46 @@ def stream_audio(
     count = 0
     segment_start = None
     last_received = None
-    last_warning = time.monotonic()
+    last_gap_warning = -math.inf
+    gaps = 0
+    previous_gap = -math.inf
+    adjusted = False
     callback_warning = -math.inf
 
     def flush():
         nonlocal pending, count, segment_start
         if count:
-            log_audio_segment(
-                recording,
-                np.concatenate(pending),
-                rate,
-                timestamp=segment_start,
-                entity_path=entity_path,
-                timeline=timeline,
-                log_amplitude=False,
-            )
+            if recording is not None:
+                log_audio_segment(
+                    recording,
+                    np.concatenate(pending),
+                    rate,
+                    timestamp=segment_start,
+                    entity_path=entity_path,
+                    timeline=timeline,
+                    log_amplitude=False,
+                )
             segment_start += count / rate
             pending, count = [], 0
 
     if manage_recording:
         media.start_recording()
     LOGGER.info(
-        "Listening to Reachy microphone: %s Hz, %s channels, %.0f ms segments.",
+        "Listening to %s microphone: %s Hz, %s channels, %.0f ms segments.",
+        "Reachy" if microphone is None else "local",
         rate,
         channels,
         segment_seconds * 1000,
     )
     try:
-        while not stop.is_set():
-            block = media.get_audio_sample()
-            now = time.monotonic()
-            if block is None or len(block) == 0:
-                if now - last_warning >= 5:
-                    LOGGER.warning(
-                        "No microphone samples received; check the media connection."
-                    )
-                    last_warning = now
-                stop.wait(0.005)
-                continue
+        for received_at, now, block in _microphone_blocks(media, stop, on_stall):
+            if last_received is None and microphone is None:
+                _configure_decoder(media)
             data = _samples(block)
             if data.shape[1] != channels:
                 raise ValueError(
                     f"Expected {channels} audio channels, got {data.shape[1]}"
                 )
-            received_at = time.time()
             clock_lag = (0 if segment_start is None else
                          received_at - (segment_start + (count + len(data)) / rate))
             if segment_start is None or clock_lag > max(.25, len(data) / rate * 2) or (
@@ -189,12 +278,25 @@ def stream_audio(
                 flush()
                 segment_start = received_at - len(data) / rate
                 if last_received is not None:
-                    LOGGER.warning(
-                        "Microphone gap or timestamp drift; restarting the audio timeline anchor."
-                    )
+                    gaps += 1
+                    backlog = time.monotonic() - now
+                    if microphone is None and not adjusted and now - previous_gap < 5 and backlog < 0.05:
+                        _buffer_network_jitter(media)
+                        adjusted = True
+                    previous_gap = now
+                    if now - last_gap_warning >= 5:
+                        LOGGER.warning(
+                            "Microphone timing reset (%d since last report): "
+                            "read interval %.0f ms, block %.0f ms, drift %+.0f ms, processing backlog %.0f ms",
+                            gaps, (now - last_received) * 1000, len(data) * 1000 / rate,
+                            clock_lag * 1000, backlog * 1000,
+                        )
+                        last_gap_warning = now
+                        gaps = 0
             block_start = segment_start + count / rate
-            log_audio_amplitude(recording, data, rate, timestamp=block_start,
-                                entity_path=entity_path, timeline=timeline)
+            if recording is not None:
+                log_audio_amplitude(recording, data, rate, timestamp=block_start,
+                                    entity_path=entity_path, timeline=timeline)
             if on_samples is not None:
                 try:
                     on_samples(data, rate, block_start)
@@ -202,11 +304,12 @@ def stream_audio(
                     if now - callback_warning >= 5:
                         LOGGER.exception("Audio processing callback failed; microphone logging continues")
                         callback_warning = now
-            last_received = last_warning = now
+            last_received = now
             offset = 0
             while offset < len(data):
                 size = min(target - count, len(data) - offset)
-                pending.append(data[offset : offset + size].copy())
+                if recording is not None:
+                    pending.append(data[offset : offset + size].copy())
                 count += size
                 offset += size
                 if count == target:

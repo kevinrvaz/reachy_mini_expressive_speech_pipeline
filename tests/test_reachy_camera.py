@@ -1,13 +1,14 @@
 """Camera colors and continuous frame logging without robot hardware."""
 import io
+import time
+import unittest
 from threading import Event
 from types import SimpleNamespace
-import unittest
-import time
 from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
+
 from expressive_ai.rerun.reachy_camera import log_camera_frame, stream_camera
 
 

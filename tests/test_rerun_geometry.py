@@ -1,14 +1,19 @@
 """Check mesh dimensions and linkage closure against the default engine."""
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 from reachy_mini_rust_kinematics import ReachyMiniRustKinematics
 from rerun.urdf import UrdfTree
 
-from expressive_ai.rerun.reachy_view import DEFAULT_ASSETS, prepare_model, origin_matrix, log_state
+from expressive_ai.rerun.reachy_view import (
+    DEFAULT_ASSETS,
+    log_state,
+    origin_matrix,
+    prepare_model,
+)
 
 
 class Capture:

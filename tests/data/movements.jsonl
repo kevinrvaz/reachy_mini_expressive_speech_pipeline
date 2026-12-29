@@ -1,0 +1,108 @@
+{"sequence":"room","text":"Scan my surroundings.","views":[45,0,-45]}
+{"sequence":"room","text":"Move more.","delta":{"body_yaw":-12}}
+{"sequence":"search","text":"Could you scan the room and tell me what you see?","views":[45,0,-45]}
+{"sequence":"search2","text":"Look around.","views":[45,0,-45]}
+{"sequence":"side","text":"Turn left.","delta":{"body_yaw":45}}
+{"sequence":"side","text":"Turn more left.","delta":{"body_yaw":12}}
+{"sequence":"side","text":"Turn your head towards the right.","delta":{"yaw":-14},"fixed":["body_yaw"]}
+{"sequence":"side","text":"Move more.","delta":{"yaw":-8},"fixed":["body_yaw"]}
+{"sequence":"side","text":"Lookup.","delta":{"pitch":-9},"fixed":["yaw","body_yaw"]}
+{"sequence":"side","text":"Look further up.","delta":{"pitch":-4},"fixed":["yaw","body_yaw"]}
+{"sequence":"vertical","text":"Look down.","delta":{"pitch":9}}
+{"sequence":"vertical","text":"Move more.","delta":{"pitch":4}}
+{"sequence":"side2","text":"Turn your head left.","delta":{"yaw":14},"fixed":["body_yaw"]}
+{"sequence":"side2","text":"Further left.","delta":{"yaw":8},"fixed":["body_yaw"]}
+{"sequence":"side2","text":"Turn your head to the center.","delta":{"yaw":-22},"fixed":["body_yaw"]}
+{"sequence":"forward","text":"Lean forward.","delta":{"x":4}}
+{"sequence":"forward","text":"Move more.","delta":{"x":4}}
+{"sequence":"reverse","text":"Move your head back by 5 mm.","delta":{"x":-5}}
+{"sequence":"lateral","text":"Translate your head left.","delta":{"y":3}}
+{"sequence":"lateral","text":"Move more.","delta":{"y":3}}
+{"sequence":"right","text":"Shift your head 4 millimeters right.","delta":{"y":-4}}
+{"sequence":"lift","text":"Raise your head.","delta":{"z":2.5}}
+{"sequence":"lift","text":"Move more.","delta":{"z":2.5}}
+{"sequence":"lower","text":"Lower your head.","delta":{"z":-2.5}}
+{"sequence":"roll","text":"Tilt your head left.","delta":{"roll":-5}}
+{"sequence":"roll","text":"Move more.","delta":{"roll":-5}}
+{"sequence":"roll2","text":"Roll your head 7 degrees right.","delta":{"roll":7}}
+{"sequence":"pitch","text":"Pitch your head up by 8 degrees.","delta":{"pitch":-8}}
+{"sequence":"pitch2","text":"Tilt your head down.","delta":{"pitch":4}}
+{"sequence":"yaw","text":"Yaw your head 12 degrees left.","delta":{"yaw":12},"fixed":["body_yaw"]}
+{"sequence":"yaw","text":"Move more.","delta":{"yaw":8},"fixed":["body_yaw"]}
+{"sequence":"body","text":"Rotate your body right by 20 degrees.","delta":{"body_yaw":-20},"fixed":["yaw"]}
+{"sequence":"body","text":"Move more.","delta":{"body_yaw":-12},"fixed":["yaw"]}
+{"sequence":"body2","text":"Yaw your body left.","delta":{"body_yaw":12}}
+{"sequence":"ears","text":"Raise your left antenna.","delta":{"left":15},"fixed":["right"]}
+{"sequence":"ears","text":"Move more.","delta":{"left":15},"fixed":["right"]}
+{"sequence":"pair","text":"Raise your antennas.","delta":{"left":15,"right":-15}}
+{"sequence":"mix","text":"Lean forward and tilt your head right.","delta":{"x":4,"roll":5}}
+{"sequence":"mix","text":"Move more.","delta":{"x":4,"roll":5}}
+{"sequence":"model","tag":"<motion>{\"head\":{\"roll\":6,\"x\":4}}</motion>","delta":{"roll":6,"x":4}}
+{"sequence":"model","text":"Move more.","delta":{"roll":5,"x":3.33}}
+{"sequence":"adjust","tag":"<motion>{\"body_yaw\":20}</motion>","delta":{"body_yaw":20}}
+{"sequence":"adjust","tag":"<adjust>{\"body_yaw\":10,\"head\":{\"yaw\":-12}}</adjust>","delta":{"body_yaw":10,"yaw":-12}}
+{"sequence":"adjust","text":"Move more.","delta":{"body_yaw":6.67,"yaw":-8}}
+{"sequence":"cap","text":"Rotate your body 180 degrees left.","delta":{"body_yaw":67}}
+{"sequence":"cap","text":"Move more.","blocked":true}
+{"sequence":"empty","text":"Move more.","blocked":true}
+{"sequence":"empty","text":"Turn your body.","blocked":true}
+{"sequence":"reject","text":"Never look up.","reject":true}
+{"sequence":"reject","text":"Don't scan the room.","reject":true}
+{"sequence":"reject","text":"What if you turn left?","reject":true}
+{"sequence":"reject","text":"I said lean forward.","reject":true}
+{"sequence":"reject","text":"Translate this into Hindi.","reject":true}
+{"sequence":"reject","text":"Move your head 6 degrees forward.","reject":true}
+{"sequence":"reject","text":"Pitch up 5 mm.","reject":true}
+{"sequence":"reject","text":"Lean forward and do not move.","reject":true}
+{"sequence":"extend","text":"Turn your body right.","delta":{"body_yaw":-45}}
+{"sequence":"extend","text":"Move more.","delta":{"body_yaw":-12}}
+{"sequence":"extend","tag":"<adjust>{\"body_yaw\":-6}</adjust>","delta":{"body_yaw":-6}}
+{"sequence":"adjust_back","text":"Rotate your body 56 degrees left.","delta":{"body_yaw":56}}
+{"sequence":"adjust_back","tag":"<adjust>{\"body_yaw\":-10}</adjust>","delta":{"body_yaw":-10}}
+{"sequence":"axes","text":"Move your head forward.","delta":{"x":4}}
+{"sequence":"axes","text":"Look up.","delta":{"pitch":-9},"fixed":["x","body_yaw"]}
+{"sequence":"turnscan","text":"Scan surroundings.","views":[45,0,-45]}
+{"sequence":"combined","text":"Please turn your body 15 degrees right and shift your head 3 mm left.","delta":{"body_yaw":-15,"y":3}}
+{"sequence":"combined","text":"Move more.","delta":{"body_yaw":-12,"y":2.4}}
+{"sequence":"leanstop","text":"Lean forward 8 mm.","delta":{"x":8}}
+{"sequence":"leanstop","text":"Move more.","delta":{"x":1.5}}
+{"sequence":"leanstop","text":"Move more.","blocked":true}
+{"sequence":"leftantenna","text":"Lower your left antenna.","delta":{"left":-15},"fixed":["right"]}
+{"sequence":"rightantenna","text":"Raise your right antenna.","delta":{"right":-15},"fixed":["left"]}
+{"sequence":"xyz","text":"Translate along the x-axis by 5 mm.","delta":{"x":5}}
+{"sequence":"xyz","text":"Translate y by -4 mm.","delta":{"y":-4},"fixed":["x"]}
+{"sequence":"xyz","text":"Translate along z by 3 mm.","delta":{"z":3},"fixed":["x","y"]}
+{"sequence":"rot","text":"Rotate around x by 7 degrees.","delta":{"roll":7}}
+{"sequence":"rot","text":"Rotate about the y axis by -6 degrees.","delta":{"pitch":-6},"fixed":["roll"]}
+{"sequence":"rot","text":"Rotate around z by 10 degrees.","delta":{"yaw":10},"fixed":["roll","body_yaw"]}
+{"sequence":"rot","text":"Look down.","delta":{"pitch":15},"fixed":["roll","yaw","body_yaw"]}
+{"sequence":"yawcmd","text":"Body yaw -15 degrees.","delta":{"body_yaw":-15}}
+{"sequence":"yawcmd","text":"Head yaw 9 degrees.","delta":{"yaw":9},"fixed":["body_yaw"]}
+{"sequence":"invalid","text":"Translate x by 10 degrees.","reject":true}
+{"sequence":"invalid","text":"Rotate around z by 3 mm.","reject":true}
+{"sequence":"invalid","text":"Body yaw -15 degrees and body yaw 20 degrees.","reject":true}
+{"sequence":"precise","text":"Turn your head right by 10 degrees.","delta":{"yaw":-10},"fixed":["body_yaw"]}
+{"sequence":"precise","text":"Further right.","delta":{"yaw":-8},"fixed":["body_yaw"]}
+{"sequence":"precise","text":"Turn your body more right.","delta":{"body_yaw":-12}}
+{"sequence":"logged","text":"Look towards the right.","delta":{"body_yaw":-45}}
+{"sequence":"logged","text":"Move even further.","delta":{"body_yaw":-12}}
+{"sequence":"logged","text":"Center your body.","delta":{"body_yaw":57},"centered":true}
+{"sequence":"logged","text":"Turn your head behind.","blocked":true}
+{"sequence":"antenna_request","text":"Turn your head left.","delta":{"yaw":14}}
+{"sequence":"antenna_request","text":"Move your antennas.","delta":{"left":15,"right":-15},"fixed":["body_yaw","yaw","pitch"]}
+{"sequence":"antenna_request","text":"Move both of your antennas.","delta":{"left":15,"right":-15},"fixed":["body_yaw","yaw","pitch"]}
+{"sequence":"tilt_request","text":"Give your head a small tilt to the left.","delta":{"roll":-5},"fixed":["body_yaw"]}
+{"sequence":"restart","text":"Look towards your right.","delta":{"body_yaw":-45}}
+{"sequence":"restart","text":"Move fur- further towards your right.","delta":{"body_yaw":-12},"fixed":["yaw"]}
+{"sequence":"restart","text":"Move not- further towards your right.","reject":true}
+{"sequence":"small_head","text":"Turn your body left.","delta":{"body_yaw":45}}
+{"sequence":"small_head","text":"Turn your head a little to the right.","delta":{"yaw":-7},"fixed":["body_yaw"]}
+{"sequence":"small_head","text":"Move more.","delta":{"yaw":-7},"fixed":["body_yaw"]}
+{"sequence":"diagonal","text":"Turn your head to the right and look up.","delta":{"yaw":-14,"pitch":-9},"fixed":["body_yaw"]}
+{"sequence":"diagonal","text":"Move even further.","delta":{"yaw":-6.2,"pitch":-3},"fixed":["body_yaw"]}
+{"sequence":"keepbase","text":"Turn your body left.","delta":{"body_yaw":45}}
+{"sequence":"keepbase","text":"Look right without moving your body.","delta":{"yaw":-14},"fixed":["body_yaw"]}
+{"sequence":"keepbase","text":"Turn your head left and keep your base still.","delta":{"yaw":28},"fixed":["body_yaw"]}
+{"sequence":"keepbase","text":"Tilt your head right by 5 degrees without moving your body.","delta":{"roll":5},"fixed":["yaw","body_yaw"]}
+{"sequence":"keepbase","text":"Raise your left antenna without moving the base.","delta":{"left":15},"fixed":["yaw","body_yaw","roll","right"]}
+{"sequence":"keepbase","text":"Turn your body right without moving your body.","reject":true}

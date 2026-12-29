@@ -9,8 +9,9 @@ from unittest.mock import patch
 
 import numpy as np
 import rerun as rr
-from expressive_ai.rerun import ReachyMiniView
 
+from expressive_ai.rerun import ReachyMiniView
+from expressive_ai.rerun.reachy_view import RerunLogHandler
 
 STATE = {'head_joints': [0] * 7, 'antennas_position': [0, 0],
          'head_pose': {'m': np.eye(4).ravel().tolist()}}
@@ -39,6 +40,22 @@ class Recording:
 
 
 class ReachyViewTest(unittest.TestCase):
+    def test_sink_logging_does_not_reenter_the_dashboard_handler(self):
+        rec = Recording()
+        handler = RerunLogHandler(rec)
+        self.addCleanup(handler.close)
+        record = logging.LogRecord('worker', logging.INFO, '', 0, 'Capture', (), None)
+
+        def log(path, *args):
+            rec.events.append(path)
+            if len(rec.events) < 4:
+                handler.handle(record)
+
+        rec.log = log
+        handler.handle(record)
+        handler.handle(record)
+        self.assertEqual(rec.events, ['logs/worker', 'logs/worker'])
+
     def test_scopes_frames_and_shared_timestamps(self):
         rec = Recording()
         with ReachyMiniView(rec, prefix='robots/left', timeline='capture') as left, ReachyMiniView(rec, prefix='robots/right') as right:

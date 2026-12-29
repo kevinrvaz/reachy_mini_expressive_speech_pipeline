@@ -188,8 +188,13 @@ class RerunLogHandler(logging.Handler):
         super().__init__()
         self.recording = recording
         self.timeline = timeline
+        self._local = threading.local()
 
     def emit(self, record):
+        # Rerun itself can log while sending a record to a disconnected sink.
+        if getattr(self._local, "sending", False):
+            return
+        self._local.sending = True
         try:
             self.recording.set_time(self.timeline, timestamp=record.created)
             level = "WARN" if record.levelno == logging.WARNING else record.levelname
@@ -197,8 +202,10 @@ class RerunLogHandler(logging.Handler):
                 "logs/" + record.name.replace(".", "/"),
                 rr.TextLog(self.format(record), level=level),
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 - delegate all sink and formatter errors to logging
             self.handleError(record)
+        finally:
+            self._local.sending = False
 
 
 @contextmanager

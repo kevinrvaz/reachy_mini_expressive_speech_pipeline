@@ -98,6 +98,7 @@ def stream_camera(
                 finished.wait(0.001)
         except Exception as error:
             errors.append(error)
+            LOGGER.debug("Camera reader stopped", exc_info=True)
 
     reader = Thread(target=capture, name="reachy-camera-capture", daemon=True)
     reader.start()
@@ -128,15 +129,16 @@ def stream_camera(
                     fps,
                 )
                 receiving = True
-            log_camera_frame(
-                recording,
-                frame,
-                timestamp=received_at,
-                entity_path=entity_path,
-                timeline=timeline,
-                jpeg_quality=jpeg_quality,
-                max_width=max_width,
-            )
+            if recording is not None:
+                log_camera_frame(
+                    recording,
+                    frame,
+                    timestamp=received_at,
+                    entity_path=entity_path,
+                    timeline=timeline,
+                    jpeg_quality=jpeg_quality,
+                    max_width=max_width,
+                )
             stop.wait(max(0, 1 / fps - (time.monotonic() - started)))
     finally:
         finished.set()

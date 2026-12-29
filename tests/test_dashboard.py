@@ -1,8 +1,8 @@
-from pathlib import Path
 import tempfile
+import unittest
+from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
-import unittest
 from unittest.mock import patch
 
 import numpy as np
@@ -42,7 +42,8 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(utterances[0][0].shape, (30 * 512,))
         self.assertAlmostEqual(utterances[0][1], 10)
         self.assertFalse(state['active'])
-        import io, wave
+        import io
+        import wave
         with wave.open(io.BytesIO(bytes(rec.assets[0].blob.as_arrow_array().to_pylist()[0]))) as audio:
             self.assertEqual(audio.getnframes(), 30 * 512)  # no duplicated trigger frame
 
@@ -64,7 +65,7 @@ class DashboardTest(unittest.TestCase):
             ready.set()
             stop.wait(2)
             camera_done.set()
-        def audio(mini, rec, *, stop, on_samples):
+        def audio(mini, rec, *, stop, on_samples, microphone=None, on_stall=None):
             on_samples(np.zeros((512, 2), np.float32), 16000, 123)
             stop.wait(2)
             audio_done.set()
@@ -75,6 +76,8 @@ class DashboardTest(unittest.TestCase):
             with live_dashboard(SimpleNamespace(), spawn=False, save=Path(d)/'dashboard.rrd', vad=create_vad(score=lambda frame: .1)) as get_frame:
                 self.assertTrue(ready.wait(1))
                 np.testing.assert_array_equal(get_frame(), frame)
+                self.assertIsNone(get_frame(after=float('inf')))
+                np.testing.assert_array_equal(get_frame(after=0), frame)
                 returned = get_frame()
                 returned[:] = 255
                 np.testing.assert_array_equal(get_frame(), frame)
@@ -89,7 +92,7 @@ class DashboardTest(unittest.TestCase):
         # A partially collected utterance must be discarded on pause.
         state['captured'] = [np.ones(512, np.float32)]
         state['active'] = True
-        def audio(mini, rec, *, stop, on_samples):
+        def audio(mini, rec, *, stop, on_samples, microphone=None, on_stall=None):
             on_samples(np.ones((512, 2), np.float32), 16000, 100)
             processed.set()
             stop.wait(2)
@@ -97,12 +100,16 @@ class DashboardTest(unittest.TestCase):
             stop.wait(2)
         def motor(mini, robot, stop):
             stop.wait(2)
-        with patch('expressive_ai.rerun.dashboard.stream_camera', side_effect=idle), patch('expressive_ai.rerun.dashboard.stream_audio', side_effect=audio), patch('expressive_ai.rerun.dashboard.capture_motors', side_effect=motor):
-            with live_dashboard(SimpleNamespace(), spawn=False, vad=state, listening=listening,
-                                on_utterance=lambda samples, at: utterances.append(samples)):
-                self.assertTrue(processed.wait(1))
-                self.assertFalse(state['active'])
-                self.assertEqual(state['captured'], [])
+        with (
+            patch('expressive_ai.rerun.dashboard.stream_camera', side_effect=idle),
+            patch('expressive_ai.rerun.dashboard.stream_audio', side_effect=audio),
+            patch('expressive_ai.rerun.dashboard.capture_motors', side_effect=motor),
+            live_dashboard(SimpleNamespace(), spawn=False, vad=state, listening=listening,
+                           on_utterance=lambda samples, at: utterances.append(samples)),
+        ):
+            self.assertTrue(processed.wait(1))
+            self.assertFalse(state['active'])
+            self.assertEqual(state['captured'], [])
         self.assertEqual(utterances, [])
 
     def test_short_pause_does_not_end_utterance_and_speech_restarts_timer(self):

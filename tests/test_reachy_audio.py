@@ -1,13 +1,14 @@
 """Validate audio format, sample continuity, timestamps and SDK cleanup."""
 import io
+import unittest
+import wave
 from threading import Event
 from types import SimpleNamespace
-import unittest
 from unittest.mock import patch
-import wave
 
 import numpy as np
 import rerun as rr
+
 from expressive_ai.rerun.reachy_audio import log_audio_segment, stream_audio
 
 
@@ -20,7 +21,7 @@ class Recording:
     def send_columns(self, path, *, indexes, columns):
         self.amplitudes.append((path, indexes[0].timeline,
                                 indexes[0].as_arrow_array().cast('int64').to_numpy(),
-                                np.array(list(columns)[0].as_arrow_array().to_pylist()).reshape(-1)))
+                                np.array(next(iter(columns)).as_arrow_array().to_pylist()).reshape(-1)))
 
     def set_time(self, timeline, *, timestamp):
         self.timestamp = timestamp
@@ -66,6 +67,25 @@ class AudioTest(unittest.TestCase):
         self.assertAlmostEqual(rec.assets[1][0] - rec.assets[0][0], .02)
         np.testing.assert_array_equal(np.concatenate([a[3] for a in rec.assets]),
                                       np.rint(data.flatten() * 32767).astype('<i2'))
+
+    def test_slow_callback_does_not_block_microphone_reads(self):
+        stop, processing, captured = Event(), Event(), Event()
+        reads, observed = [], []
+        def read():
+            reads.append(1)
+            if len(reads) == 2:
+                if processing.wait(1):
+                    captured.set()
+                stop.set()
+            return np.ones((160, 1), np.float32)
+        def process(*args):
+            processing.set()
+            observed.append(captured.wait(1))
+        media = SimpleNamespace(get_input_audio_samplerate=lambda: 16000,
+                                get_input_channels=lambda: 1, get_audio_sample=read)
+        stream_audio(SimpleNamespace(media=media), Recording(), stop=stop,
+                     manage_recording=False, on_samples=process)
+        self.assertEqual(observed, [True, True])
 
     def test_capture_error_still_stops_microphone(self):
         stopped = []
@@ -132,8 +152,10 @@ class AudioTest(unittest.TestCase):
                                 get_input_channels=lambda: 1,
                                 start_recording=lambda: None, stop_recording=lambda: None,
                                 get_audio_sample=read)
-        with patch('expressive_ai.rerun.reachy_audio.time.time', side_effect=lambda: received[0]), patch('expressive_ai.rerun.reachy_audio.LOGGER.warning'):
+        with patch('expressive_ai.rerun.reachy_audio.time.time', side_effect=lambda: received[0]), patch('expressive_ai.rerun.reachy_audio.LOGGER.warning') as warning:
             stream_audio(SimpleNamespace(media=media), rec, stop=stop)
+        warning.assert_called_once()
+        self.assertIn("processing backlog", warning.call_args.args[0])
         latest = rec.amplitudes[-1][2][-1] / 1e9
         self.assertLess(received[0] - latest, .3)
         self.assertEqual(sum(len(row[3]) for row in rec.amplitudes), 700)

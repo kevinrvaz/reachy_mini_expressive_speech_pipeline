@@ -10,6 +10,8 @@ import rerun as rr
 
 from expressive_ai.rerun.reachy_view import DEFAULT_ASSETS, ReachyMiniView
 
+LOGGER = logging.getLogger(__name__)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -49,7 +51,7 @@ def main():
         with ReachyMiniView(rec, urdf=source, kinematics=config) as reachy:
             rec.send_blueprint(reachy.blueprint())
             with reachy.forward_logs(getattr(logging, args.log_level)):
-                logging.info(
+                LOGGER.info(
                     "Reading measured state from %s. Ctrl+C to stop.", args.url
                 )
                 reachy.start(url=args.url, hz=args.hz)
@@ -58,7 +60,7 @@ def main():
                         time.sleep(0.1)
                 except KeyboardInterrupt:
                     reachy.stop()
-                    logging.info("Stopped.")
+                    LOGGER.info("Stopped.")
 
 
 if __name__ == "__main__":
